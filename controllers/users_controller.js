@@ -14,12 +14,21 @@ exports.getAllUsers = async (req, res) => {
 exports.createUser = async (req, res) => {
     try {
         console.log('start create user');
-        const { name, email, password, phone } = req.body;
+        const { name, email, password, phone, permission } = req.body; // נוספה הרשאה
         const existingUser = await User.findOne({ email });
         if (existingUser) return res.status(400).json({ message: 'Email already in use' });
 
         const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = new User({ name, email, password: hashedPassword, phone });
+
+        // אם לא התקבל permission ב־body, הסכמה תגדיר אותו כברירת מחדל ל-2
+        const newUser = new User({
+            name,
+            email,
+            password: hashedPassword,
+            phone,
+            permission
+        });
+
         const savedUser = await newUser.save();
 
         const userToReturn = savedUser.toObject();
@@ -32,8 +41,6 @@ exports.createUser = async (req, res) => {
         res.status(400).json({ message: err.message });
     }
 };
-
-
 
 exports.getUserById = async (req, res) => {
     try {
@@ -57,7 +64,7 @@ exports.deleteUser = async (req, res) => {
 
 exports.loginUser = async (req, res) => {
     try {
-        console.log('strat login user');
+        console.log('start login user');
         const { email, password } = req.body;
         const user = await User.findOne({ email });
         if (!user) return res.status(404).json({ message: 'User not found' });

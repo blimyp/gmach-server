@@ -1,4 +1,7 @@
 const Image = require('../models/Image');
+const User = require('../models/User');
+const jwt = require('jsonwebtoken');
+const checkAdminPermission = require('../middleware/checkPermissionMiddleware');
 
 // קבלת כל התמונות
 exports.getAllImages = async (req, res) => {
@@ -10,9 +13,14 @@ exports.getAllImages = async (req, res) => {
     }
 };
 
-// הוספת תמונה חדשה
+// הוספת תמונה חדשה - רק לאדמין
 exports.createImage = async (req, res) => {
     try {
+        const check = await checkAdminPermission(req, res);
+        if (check.status !== 200) {
+            return res.status(check.status).json({ message: check.message });
+        }
+
         const newImage = new Image(req.body);
         await newImage.save();
         res.status(201).json(newImage);
@@ -21,11 +29,21 @@ exports.createImage = async (req, res) => {
     }
 };
 
-// מחיקת תמונה לפי ID
+// מחיקת תמונה לפי ID - רק לאדמין
 exports.deleteImage = async (req, res) => {
     try {
+        const check = await checkAdminPermission(req, res);
+        if (check.status !== 200) {
+            return res.status(check.status).json({ message: check.message });
+        }
+
         const { id } = req.params;
-        await Image.findByIdAndDelete(id);
+        const deletedImage = await Image.findByIdAndDelete(id);
+
+        if (!deletedImage) {
+            return res.status(404).json({ message: 'תמונה לא נמצאה' });
+        }
+
         res.json({ message: 'תמונה נמחקה בהצלחה' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -61,4 +79,3 @@ exports.toggleLike = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
-
