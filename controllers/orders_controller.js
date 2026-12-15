@@ -5,7 +5,7 @@ exports.getAllOrders = async (req, res) => {
         const isAdmin = req.user.permission === 1;
         const filter = isAdmin ? {} : { userId: req.user._id };
         const orders = await Order.find(filter)
-            .sort({ orderDate: -1 })
+            .sort({ orderId: -1 }) // לפי סדר יצירת הפניה - החדשה ביותר ראשונה
             .populate('userId', isAdmin ? 'name email phone' : 'name email');
 
         res.status(200).json(orders);
