@@ -2,10 +2,11 @@ const Order = require('../models/Order');
 
 exports.getAllOrders = async (req, res) => {
     try {
-        const userId = req.user._id;
-        const orders = await Order.find({ userId })
+        const isAdmin = req.user.permission === 1;
+        const filter = isAdmin ? {} : { userId: req.user._id };
+        const orders = await Order.find(filter)
             .sort({ orderDate: -1 })
-            .populate('userId', 'name email');
+            .populate('userId', isAdmin ? 'name email phone' : 'name email');
 
         res.status(200).json(orders);
     } catch (err) {
